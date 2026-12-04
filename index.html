@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>devbox: every dev tool you reach for, in one tab</title>
+<meta name="description" content="JSON formatter, Base64, JWT decoder, UUID, hashes, timestamps, passwords, colors. Free, private, runs entirely in your browser.">
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --line:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#f0a832; --ok:#3fb950; --bad:#f85149; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:var(--bg); color:var(--text); }
+  header { padding:28px 20px 8px; text-align:center; }
+  header h1 { margin:0; font-size:34px; letter-spacing:1px; }
+  header h1 span { color:var(--accent); }
+  header p { color:var(--muted); margin:8px 0 0; font-size:14px; }
+  nav { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:18px 12px; }
+  nav button { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px 14px; cursor:pointer; font:inherit; font-size:13px; }
+  nav button.active { border-color:var(--accent); color:var(--accent); }
+  main { max-width:860px; margin:0 auto; padding:0 16px 40px; }
+  section { display:none; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  section.active { display:block; }
+  h2 { margin:0 0 6px; font-size:18px; }
+  .sub { color:var(--muted); font-size:13px; margin:0 0 14px; }
+  textarea, input[type=text], input[type=number] { width:100%; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:10px; font:inherit; font-size:13px; }
+  textarea { min-height:130px; resize:vertical; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+  .row button, .copybtn { background:var(--accent); color:#111; border:0; border-radius:8px; padding:9px 16px; cursor:pointer; font:inherit; font-size:13px; font-weight:700; }
+  .row button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); font-weight:400; }
+  pre { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:12px; overflow:auto; font-size:13px; white-space:pre-wrap; word-break:break-all; min-height:44px; }
+  .err { color:var(--bad); } .good { color:var(--ok); }
+  label { font-size:12px; color:var(--muted); display:block; margin:10px 0 4px; }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:0 16px 30px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>dev<span>box</span></h1>
+  <p>Every developer tool you reach for, in one tab. Free, no sign up, nothing leaves your browser.</p>
+</header>
+<nav id="tabs"></nav>
+<main>
+  <section data-tool="json">
+    <h2>JSON formatter and validator</h2>
+    <p class="sub">Paste JSON, get it pretty printed, or find out exactly where it breaks.</p>
+    <textarea id="json-in" placeholder='{"paste":"your json"}'></textarea>
+    <div class="row"><button onclick="jsonFormat()">Format</button><button class="ghost" onclick="jsonMinify()">Minify</button></div>
+    <pre id="json-out">Output will appear here.</pre>
+  </section>
+  <section data-tool="b64">
+    <h2>Base64 encode and decode</h2>
+    <p class="sub">UTF-8 safe, both directions.</p>
+    <textarea id="b64-in" placeholder="Text or base64"></textarea>
+    <div class="row"><button onclick="b64Enc()">Encode</button><button class="ghost" onclick="b64Dec()">Decode</button></div>
+    <pre id="b64-out">Output will appear here.</pre>
+  </section>
+  <section data-tool="jwt">
+    <h2>JWT decoder</h2>
+    <p class="sub">Reads the header and payload of any JSON Web Token. Decoding only, signatures are not verified.</p>
+    <textarea id="jwt-in" placeholder="eyJhbGciOi..."></textarea>
+    <div class="row"><button onclick="jwtDecode()">Decode</button></div>
+    <pre id="jwt-out">Output will appear here.</pre>
+  </section>
+  <section data-tool="url">
+    <h2>URL encode and decode</h2>
+    <p class="sub">For query strings, callbacks, and anything with too many percent signs.</p>
+    <textarea id="url-in" placeholder="https://example.com/?q=hello world"></textarea>
+    <div class="row"><button onclick="urlEnc()">Encode</button><button class="ghost" onclick="urlDec()">Decode</button></div>
+    <pre id="url-out">Output will appear here.</pre>
+  </section>
+  <section data-tool="time">
+    <h2>Unix timestamp converter</h2>
+    <p class="sub">Seconds or milliseconds, both directions, plus the current time ticking live.</p>
+    <label>Timestamp</label><input type="text" id="ts-in" placeholder="1764864000">
+    <div class="row"><button onclick="tsToDate()">To date</button></div>
+    <label>Date and time (local)</label><input type="text" id="dt-in" placeholder="2026-12-04 17:00:00">
+    <div class="row"><button onclick="dateToTs()">To timestamp</button></div>
+    <pre id="time-out">Now: <span id="now"></span></pre>
+  </section>
+  <section data-tool="hash">
+    <h2>SHA-256 hash</h2>
+    <p class="sub">Hashes text locally with the Web Crypto API.</p>
+    <textarea id="hash-in" placeholder="Text to hash"></textarea>
+    <div class="row"><button onclick="doHash()">Hash it</button></div>
+    <pre id="hash-out">Output will appear here.</pre>
+  </section>
+  <section data-tool="uuid">
+    <h2>UUID generator</h2>
+    <p class="sub">Random v4 UUIDs, as many as you need.</p>
+    <label>How many</label><input type="number" id="uuid-n" value="5" min="1" max="100">
+    <div class="row"><button onclick="genUuids()">Generate</button></div>
+    <pre id="uuid-out">Output will appear here.</pre>
+  </section>
+  <section data-tool="pass">
+    <h2>Password generator</h2>
+    <p class="sub">Generated with crypto.getRandomValues. Nothing is stored or sent anywhere.</p>
+    <label>Length</label><input type="number" id="pass-n" value="20" min="8" max="128">
+    <div class="row"><button onclick="genPass()">Generate</button></div>
+    <pre id="pass-out">Output will appear here.</pre>
+  </section>
+  <section data-tool="color">
+    <h2>Color converter</h2>
+    <p class="sub">Hex to RGB and back, with a live swatch.</p>
+    <label>Hex</label><input type="text" id="hex-in" placeholder="#f0a832">
+    <div class="row"><button onclick="hexToRgb()">To RGB</button></div>
+    <label>RGB (r, g, b)</label><input type="text" id="rgb-in" placeholder="240, 168, 50">
+    <div class="row"><button onclick="rgbToHex()">To hex</button></div>
+    <div id="swatch" style="height:56px;border-radius:8px;border:1px solid var(--line);background:#f0a832"></div>
+    <pre id="color-out">Output will appear here.</pre>
+  </section>
+  <section data-tool="count">
+    <h2>Text counter</h2>
+    <p class="sub">Characters, words, lines, and reading time, counted as you type.</p>
+    <textarea id="count-in" placeholder="Start typing..." oninput="doCount()"></textarea>
+    <pre id="count-out">0 characters, 0 words, 0 lines</pre>
+  </section>
+</main>
+<footer>Built by <a href="https://github.com/Avapage">Avapage</a> · <a href="https://github.com/Avapage/devbox">Source on GitHub</a> · Everything runs locally in your browser</footer>
+<script>
+  const tools = [["json","JSON"],["b64","Base64"],["jwt","JWT"],["url","URL"],["time","Timestamp"],["hash","SHA-256"],["uuid","UUID"],["pass","Password"],["color","Color"],["count","Counter"]];
+  const nav = document.getElementById("tabs");
+  tools.forEach(([id,label],i) => {
+    const b = document.createElement("button");
+    b.textContent = label; if (i===0) b.classList.add("active");
+    b.onclick = () => {
+      document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+      document.querySelectorAll("section").forEach(x=>x.classList.remove("active"));
+      b.classList.add("active");
+      document.querySelector(`section[data-tool="${id}"]`).classList.add("active");
+    };
+    nav.appendChild(b);
+  });
+  document.querySelector('section[data-tool="json"]').classList.add("active");
+  const $ = id => document.getElementById(id);
+  function jsonFormat(){ try { $("json-out").textContent = JSON.stringify(JSON.parse($("json-in").value), null, 2); $("json-out").className="good"; } catch(e){ $("json-out").textContent = "Invalid JSON: " + e.message; $("json-out").className="err"; } }
+  function jsonMinify(){ try { $("json-out").textContent = JSON.stringify(JSON.parse($("json-in").value)); $("json-out").className="good"; } catch(e){ $("json-out").textContent = "Invalid JSON: " + e.message; $("json-out").className="err"; } }
+  function b64Enc(){ try { $("b64-out").textContent = btoa(String.fromCharCode(...new TextEncoder().encode($("b64-in").value))); } catch(e){ $("b64-out").textContent = "Error: " + e.message; } }
+  function b64Dec(){ try { const bin = atob($("b64-in").value.trim()); $("b64-out").textContent = new TextDecoder().decode(Uint8Array.from(bin, c=>c.charCodeAt(0))); } catch(e){ $("b64-out").textContent = "Not valid base64."; $("b64-out").className="err"; } }
+  function jwtDecode(){ try { const [h,p] = $("jwt-in").value.trim().split("."); const dec = s => JSON.stringify(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")), c=>c.charCodeAt(0)))), null, 2); $("jwt-out").textContent = "HEADER\n" + dec(h) + "\n\nPAYLOAD\n" + dec(p); } catch(e){ $("jwt-out").textContent = "Not a decodable JWT."; $("jwt-out").className="err"; } }
+  function urlEnc(){ $("url-out").textContent = encodeURIComponent($("url-in").value); }
+  function urlDec(){ try { $("url-out").textContent = decodeURIComponent($("url-in").value); } catch(e){ $("url-out").textContent = "Error: " + e.message; } }
+  function tick(){ const n = Math.floor(Date.now()/1000); $("now").textContent = n + "  (" + new Date().toLocaleString() + ")"; }
+  setInterval(tick, 1000); tick();
+  function tsToDate(){ const v = $("ts-in").value.trim(); const ms = v.length > 10 ? +v : +v*1000; const d = new Date(ms); $("time-out").textContent = isNaN(d) ? "Not a timestamp." : d.toUTCString() + "\nLocal: " + d.toLocaleString(); }
+  function dateToTs(){ const d = new Date($("dt-in").value.replace(" ","T")); $("time-out").textContent = isNaN(d) ? "Not a date." : "Seconds: " + Math.floor(d.getTime()/1000) + "\nMillis: " + d.getTime(); }
+  async function doHash(){ const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode($("hash-in").value)); $("hash-out").textContent = [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+  function genUuids(){ const n = Math.min(100, Math.max(1, +$("uuid-n").value || 1)); $("uuid-out").textContent = Array.from({length:n}, () => crypto.randomUUID()).join("\n"); }
+  function genPass(){ const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*"; const n = Math.min(128, Math.max(8, +$("pass-n").value || 20)); const arr = new Uint32Array(n); crypto.getRandomValues(arr); $("pass-out").textContent = [...arr].map(x => chars[x % chars.length]).join(""); }
+  function hexToRgb(){ const h = $("hex-in").value.trim().replace("#",""); if (!/^[0-9a-fA-F]{6}$/.test(h)) { $("color-out").textContent = "Enter a 6 digit hex color."; return; } const r=parseInt(h.slice(0,2),16), g=parseInt(h.slice(2,4),16), b=parseInt(h.slice(4,6),16); $("color-out").textContent = `rgb(${r}, ${g}, ${b})`; $("swatch").style.background = "#"+h; }
+  function rgbToHex(){ const parts = $("rgb-in").value.split(",").map(s=>parseInt(s.trim())); if (parts.length!==3 || parts.some(isNaN)) { $("color-out").textContent = "Enter r, g, b numbers."; return; } const hex = "#" + parts.map(x=>Math.max(0,Math.min(255,x)).toString(16).padStart(2,"0")).join(""); $("color-out").textContent = hex; $("swatch").style.background = hex; }
+  function doCount(){ const t = $("count-in").value; const words = t.trim() ? t.trim().split(/\s+/).length : 0; const lines = t ? t.split("\n").length : 0; const mins = Math.max(1, Math.round(words/200)); $("count-out").textContent = `${t.length} characters, ${words} words, ${lines} lines, about ${mins} min read`; }
+</script>
+</body>
+</html>
